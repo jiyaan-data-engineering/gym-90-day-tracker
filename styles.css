@@ -1,0 +1,141 @@
+:root{
+  --bg:#f4f4f1;--card:#fcfcfb;--ink:#0b0b0b;--muted:#5f5e58;--line:#e1e0d9;
+  --accent:#2a78d6;--soft:#b7d3f6;--empty:#e8e7e1;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111110;--card:#1a1a19;--ink:#fff;--muted:#b4b3ac;--line:#33332f;
+  --accent:#3987e5;--soft:#1d4675;--empty:#2b2b28;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+header,nav,main{max-width:1100px;margin:0 auto;padding:0 16px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-top:18px}
+h1{margin:0;font-size:22px}
+h2{margin:0 0 10px;font-size:15px}
+.sub,.muted{color:var(--muted);font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary,nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.datebar,nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+nav{padding-top:14px;padding-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-bottom:14px}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+section.card{margin-bottom:14px}
+.grid section.card{margin:0}
+.big{font-size:28px;font-weight:650}
+.meter{height:8px;border-radius:4px;background:var(--empty);overflow:hidden;margin:4px 0 10px}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.split{display:flex;justify-content:space-between;gap:8px}
+.days{display:grid;grid-template-columns:repeat(15,1fr);gap:4px}
+.days button{padding:0;aspect-ratio:1;border:0;border-radius:4px;background:var(--empty);font-size:10px;color:var(--muted)}
+.days button.full,.key.full{background:var(--accent);color:#fff}
+.days button.part,.key.part{background:var(--soft);color:var(--ink)}
+.days button.sel{outline:2px solid var(--ink)}
+.days button.future{opacity:.45}
+.key{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--empty);margin:0 4px 0 10px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--muted)}
+label input,label select,label textarea{display:block;width:100%;margin-top:3px;color:var(--ink);font-size:14px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td input[type=number]{width:90px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--muted);font-size:11px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);padding:4px 8px;border-radius:6px;font-size:12px;z-index:9}
+@media (max-width:560px){.days{grid-template-columns:repeat(10,1fr)}.grid{grid-template-columns:1fr}}
+
+/* Phone */
+.sync{font-size:12px;color:var(--muted)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--card);padding:10px 14px;border-radius:10px;z-index:10;text-align:center}
+[hidden]{display:none!important}
+button,input,select{min-height:44px}
+.days button{min-height:0}
+@media (max-width:640px){
+  body{font-size:16px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  input,select,textarea,label input,label select,label textarea{font-size:16px}
+  header{padding-top:calc(12px + env(safe-area-inset-top))}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:5;flex-wrap:nowrap;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+  nav button{flex:1;padding:6px 2px;font-size:12px}
+  td input[type=number]{width:100%;min-width:64px}
+  th,td{padding:5px 4px}
+}
+
+/* Studio theme */
+:root{color-scheme:dark;--bg:#070a24;--card:#10132e;--ink:#fff;--muted:#a9abc0;--line:#ffffff24;--empty:#ffffff17;--accent:#ff3278;--soft:#6b1f45;--bar:#16181d}
+body{display:flex;flex-direction:column;min-height:100vh;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+header,nav,main{width:100%}
+nav{order:-1;position:sticky;top:0;z-index:5;max-width:none;justify-content:center;gap:6px;padding:8px 16px;background:var(--bar);border-bottom:1px solid var(--line)}
+nav::before{content:"◆ 90-DAY";font-weight:800;letter-spacing:1px;color:#fff;margin-right:28px}
+nav button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.6px}
+nav button.on{color:#fff;border-bottom-color:var(--accent)}
+
+header{max-width:none;flex-direction:column;justify-content:flex-end;text-align:center;gap:14px;min-height:340px;padding:40px 16px 28px;background:linear-gradient(transparent 35%,#070a24e6 88%,var(--bg)),url(banner.svg) center/cover}
+header h1{font-size:36px;font-weight:800;letter-spacing:-.5px;line-height:1.15}
+header h1::before{content:"MY CHALLENGE";display:block;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted);margin-bottom:4px}
+header .sub,header .sync{color:#d5d7e6}
+header .datebar{justify-content:center}
+header .datebar button,header .datebar input{background:#ffffff14;backdrop-filter:blur(6px)}
+
+main{padding-top:6px;padding-bottom:32px}
+h2{font-size:19px;font-weight:800;letter-spacing:-.2px}
+.card{border-radius:10px;background:linear-gradient(160deg,#171b3d,var(--card) 60%)}
+button,input,select,textarea{border-radius:6px}
+input,select,textarea{background:#0b0e26}
+button{font-weight:600}
+button.primary{background:#fff;border-color:#fff;color:#d91c62;text-transform:uppercase;font-weight:800;font-size:13px;letter-spacing:.5px;padding-left:28px;padding-right:28px}
+.big{font-size:34px;font-weight:700;letter-spacing:-.5px}
+
+.tiles{margin-bottom:26px}
+.tiles .card{background:none;border:0;text-align:center;padding:8px}
+.tiles .big{font-size:40px;font-weight:500}
+
+.meter{height:8px}
+.meter i{background:linear-gradient(90deg,#ff8a4c,#ff3278)}
+.card:has([data-act=water]) .meter i{background:linear-gradient(90deg,#2563eb,#7dd3fc)}
+
+.days button{border-radius:6px;font-weight:700}
+.days button.full,.key.full{background:linear-gradient(135deg,#f9603f,#e11d63);color:#fff}
+.days button.part,.key.part{background:var(--soft);color:#fff}
+.days button.sel{outline:2px solid #fff}
+
+@media (max-width:640px){
+  nav{position:fixed;top:auto;bottom:0;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  nav::before{display:none}
+  nav button{font-size:10px;letter-spacing:0;border-bottom:0;border-top:2px solid transparent}
+  nav button.on{border-top-color:var(--accent)}
+  nav button[data-tab]::before{display:block;font-size:18px}
+  nav [data-tab=today]::before{content:"🏠"}
+  nav [data-tab=workout]::before{content:"🏋️"}
+  nav [data-tab=diet]::before{content:"🥗"}
+  nav [data-tab=progress]::before{content:"📈"}
+  nav [data-tab=settings]::before{content:"⚙️"}
+  header{min-height:260px;padding-top:calc(24px + env(safe-area-inset-top))}
+  header h1{font-size:28px}
+  .tiles{grid-template-columns:1fr 1fr;gap:6px}
+  .tiles .big{font-size:32px}
+}
+nav button.on{background:none}
+/* Big hero on the dashboard only, so logging screens start right away */
+body:not(:has(nav [data-tab=today].on)) header{min-height:0;padding-top:20px;padding-bottom:12px;background:linear-gradient(#12245c80,var(--bg))}
+body:not(:has(nav [data-tab=today].on)) header h1::before{display:none}
+@media (max-width:640px){
+  body:has(nav [data-tab=today].on) header{padding-top:180px;background:linear-gradient(transparent 120px,var(--bg) 172px),url(banner.svg) 12% 0/auto 180px no-repeat,var(--bg)}
+}
+
+/* Palette and font matched to the reference site */
+:root{--bg:#090c26;--card:#2b2941;--bar:#15171c;--ink:#fff;--muted:#fff9;--line:#ffffff1a;--empty:#ffffff14;--accent:#ff3278;--soft:#ffffff33;--hot:linear-gradient(135deg,#ffdb17 -79%,#ff3278 104%)}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.card{border-color:var(--line);border-radius:10px;background:radial-gradient(120% 100% at 50% 100%,#47446738,#2b294100),#1a1a36}
+.tiles .card{background:none}
+input,select,textarea{background:#ffffff14}
+select option{background:#2b2941}
+button{border-radius:8px}
+nav button{border-radius:0}
+button.primary{border:0;border-radius:8px;background-image:var(--hot),linear-gradient(#fff,#fff);-webkit-background-clip:text,border-box;background-clip:text,border-box;-webkit-text-fill-color:transparent}
+.meter i,.card:not(:has([data-act=water])) .meter i,.days button.full,.key.full{background:var(--hot)}
+.card:has([data-act=water]) .meter i{background:linear-gradient(90deg,#2563eb,#7dd3fc)}
+.days button.part,.key.part{background:var(--soft)}

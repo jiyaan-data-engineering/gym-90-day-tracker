@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>90-Day Gym &amp; Diet Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#15171c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>90-Day Challenge</h1>
+    <div class="sub" id="subtitle"></div>
+  </div>
+  <div class="datebar">
+    <button data-act="prev" aria-label="Previous day">&larr;</button>
+    <input type="date" id="date" aria-label="Selected date">
+    <button data-act="next" aria-label="Next day">&rarr;</button>
+    <button data-act="today">Today</button>
+  </div>
+</header>
+<nav id="tabs">
+  <button data-tab="today">Dashboard</button>
+  <button data-tab="workout">Workout</button>
+  <button data-tab="diet">Diet</button>
+  <button data-tab="progress">Progress</button>
+  <button data-tab="settings">Settings</button>
+</nav>
+<main id="view"></main>
+<div id="tip" hidden></div>
+<script src="app.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
