@@ -1,6 +1,6 @@
 'use strict';
 // Shows which code is running; if this line stays unchanged on screen, an old copy is loaded.
-const VERSION = 'Version 4';
+const VERSION = 'Version 5';
 document.querySelector('#ver').textContent = VERSION;
 addEventListener('error', (e) => { document.querySelector('#ver').textContent = `${VERSION} · Error: ${e.message}`; });
 const KEY = 'gym90.v1';
@@ -211,6 +211,33 @@ function viewWorkout() {
 }
 
 const TIMES = ['Morning', 'Pre-workout', 'Post-workout', 'With meal', 'Night'];
+// General information, matched by name. First match wins. [pattern, what it does, take care]
+const SUPP_INFO = [
+  [/whey|casein|protein/i, 'Gives amino acids that repair and build muscle after training. It is food in powder form, useful when meals fall short of your protein target.', 'Count it within your daily protein. Check the label if milk upsets your stomach.'],
+  [/creatine/i, 'Tops up the quick energy store in muscles, which can help you do an extra rep or a little more weight and build strength over weeks. It is one of the best-studied supplements.', 'Take it daily. Weight may rise a little from water. Ask a doctor first if you have kidney trouble.'],
+  [/fish|omega/i, 'Supplies omega-3 fats (EPA and DHA) used by the heart, brain and cell walls. It helps lower triglycerides; the benefit for gym performance or soreness is less certain.', 'Check with a doctor if you take blood thinners.'],
+  [/multi/i, 'Helps fill small gaps in vitamins and minerals. It does not replace fruit, vegetables and balanced meals.', 'Avoid doubling up with separate vitamin tablets.'],
+  [/vitamin ?d|\\bd3\\b/i, 'Helps the body absorb calcium for bones, and supports muscle and immune function. Most useful if a blood test shows you are low.', 'Too much builds up in the body, so follow the dose you were given.'],
+  [/b[- ]?12/i, 'Needed to make red blood cells and keep nerves healthy. Low levels can cause tiredness, and are more common with vegetarian diets.', 'It mainly helps energy if you are actually low.'],
+  [/calcium/i, 'Builds and maintains bones and teeth, and is used when muscles contract.', 'It can reduce absorption of iron tablets, so take them at different times.'],
+  [/magnesium/i, 'Used in muscle and nerve function and energy production.', 'Too much can cause loose motions. Ask a doctor first if you have kidney trouble.'],
+  [/zinc/i, 'Supports immunity, wound healing and protein building.', 'Long-term high doses can lower copper.'],
+  [/iron/i, 'Carries oxygen in the blood. Low iron causes tiredness and weaker workouts.', 'Take only if a blood test shows you need it, as excess is harmful.'],
+  [/vitamin ?c/i, 'Supports immunity and collagen for skin and joints, and helps absorb iron from food.', 'High doses can upset the stomach.'],
+  [/bcaa|eaa|amino/i, 'Amino acids used to build muscle. If you already eat enough protein, the extra benefit is small.', 'Not a replacement for protein in meals.'],
+  [/pre.?workout|caffeine|coffee/i, 'Caffeine can raise alertness and help you train harder.', 'Avoid late in the day. Ask a doctor if you have blood pressure or heart trouble.'],
+  [/electrolyte|ors/i, 'Replaces salts lost in sweat during long or hot sessions.', 'Watch the sugar and salt if you have diabetes or high blood pressure.'],
+  [/glutamine/i, 'An amino acid the body already makes. Evidence that it adds muscle or speeds recovery is weak.', 'Usually not needed with enough protein.'],
+  [/ashwagandha/i, 'A herb used for stress and sleep. Some small studies show strength gains, but evidence is limited.', 'Ask a doctor first, especially with thyroid, liver or other medicines.'],
+];
+const suppInfo = (name) => SUPP_INFO.find(([pattern]) => pattern.test(name));
+const COMMON = defaults().supps;
+function suppGuide(taken) {
+  const rows = taken.map((t) => { const i = suppInfo(t.name);
+    return `<p><b>${esc(t.name)}</b><br>${i ? `${i[1]}<br><span class="muted">Take care: ${i[2]}</span>` : '<span class="muted">No information for this one. Ask your doctor or pharmacist what it is for.</span>'}</p>`; }).join('');
+  return `<section class="card"><h2>How today's supplements help your body</h2>${rows || '<p class="muted">Press Take next to what you had, and its effect shows here.</p>'}
+    <p class="muted">General information, not medical advice. Effects differ from person to person.</p></section>`;
+}
 // manage = show the add and remove controls (Supplements tab)
 function suppCard(x, manage) {
   const taken = x.supps || [];
@@ -219,12 +246,12 @@ function suppCard(x, manage) {
   const rows = list.map((s) => {
     const on = taken.some((t) => t.name === s.name);
     return `<div class="supp"><button class="tick${on ? ' on' : ''}" data-act="supp" data-name="${esc(s.name)}" aria-pressed="${on}">${on ? '&#10003; Taken' : 'Take'}</button>
-      <div><b>${esc(s.name)}</b><div class="muted">${esc([s.time, s.dose, num(s.p) ? `${num(s.p)} g protein` : ''].filter(Boolean).join(' · '))}</div></div>
+      <div><b>${esc(s.name)}</b><div class="muted">${esc([s.time, s.dose, num(s.p) ? `${num(s.p)} g protein` : ''].filter(Boolean).join(' · '))}</div>${manage && suppInfo(s.name) ? `<details><summary>What it does</summary><p>${suppInfo(s.name)[1]}</p></details>` : ''}</div>
       ${manage && state.supps.includes(s) ? `<button data-act="delsupp" data-name="${esc(s.name)}" aria-label="Remove ${esc(s.name)} from my list">&times;</button>` : ''}</div>`;
   }).join('');
   const form = `<h2>Add your own</h2><div class="fields"><label>Name<input id="sname" placeholder="e.g. Iron tablet"></label><label>Dose<input id="sdose" placeholder="e.g. 1 tablet"></label>
     <label>When<select id="stime">${options(TIMES)}</select></label><label>Protein (g), if any<input type="number" id="sp" min="0"></label><label>Calories, if any<input type="number" id="skcal" min="0"></label></div>
-    <p><button data-act="addsupp">Add to my list</button></p>
+    <p class="row"><button data-act="addsupp">Add to my list</button><button data-act="commonsupps">Add common supplements</button></p>
     <p class="muted">Protein and calories of ticked items count in your totals, so don't also add the same scoop under food. Check tablet doses with a doctor or pharmacist.</p>`;
   return `<section class="card"><h2>Supplements &middot; ${taken.length} of ${list.length} taken</h2><div class="supps">${rows}</div>${manage ? form : ''}</section>`;
 }
@@ -288,7 +315,7 @@ function viewSettings() {
       <label>Restore from backup<input type="file" id="import" accept=".json"></label></div></section>`;
 }
 
-const viewSupps = () => suppCard(peek(date), true);
+const viewSupps = () => suppCard(peek(date), true) + suppGuide(peek(date).supps || []);
 const VIEWS = { today: viewToday, workout: viewWorkout, diet: viewDiet, supps: viewSupps, progress: viewProgress, settings: viewSettings };
 function render() {
   $('#view').innerHTML = VIEWS[tab]();
@@ -384,6 +411,7 @@ const ACTIONS = {
     if (state.supps.some((s) => s.name.toLowerCase() === name.toLowerCase())) return $('#sname').select();
     state.supps.push({ name, dose: $('#sdose').value.trim(), time: $('#stime').value, p: num($('#sp').value), kcal: num($('#skcal').value) });
   },
+  commonsupps: () => { state.supps.push(...COMMON.filter((c) => !state.supps.some((s) => s.name === c.name)).map((c) => ({ ...c }))); },
   delsupp: (b) => { state.supps = state.supps.filter((s) => s.name !== b.dataset.name); },
   export: () => download(`gym90-backup-${today()}.json`, JSON.stringify(state, null, 2), 'application/json'),
   csv: exportCsv,
