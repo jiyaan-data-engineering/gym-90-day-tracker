@@ -9,13 +9,14 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#15171c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <header>
   <div>
     <h1>90-Day Challenge</h1>
     <div class="sub" id="subtitle"></div>
+    <div class="sub" id="ver">Old copy loaded, please reload</div>
   </div>
   <div class="datebar">
     <button data-act="prev" aria-label="Previous day">&larr;</button>
@@ -34,7 +35,7 @@
 </nav>
 <main id="view"></main>
 <div id="tip" hidden></div>
-<script src="app.js"></script>
+<script src="app.js?v=4"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

@@ -1,4 +1,8 @@
 'use strict';
+// Shows which code is running; if this line stays unchanged on screen, an old copy is loaded.
+const VERSION = 'Version 4';
+document.querySelector('#ver').textContent = VERSION;
+addEventListener('error', (e) => { document.querySelector('#ver').textContent = `${VERSION} · Error: ${e.message}`; });
 const KEY = 'gym90.v1';
 const SPLITS = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Full Body', 'Cardio', 'Rest'];
 const MEALS = ['Breakfast', 'Lunch', 'Snack', 'Pre-workout', 'Post-workout', 'Dinner'];
