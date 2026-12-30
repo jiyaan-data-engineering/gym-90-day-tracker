@@ -1,6 +1,6 @@
 'use strict';
 // Shows which code is running; if this line stays unchanged on screen, an old copy is loaded.
-const VERSION = 'Version 8';
+const VERSION = 'Version 9';
 document.querySelector('#ver').textContent = VERSION;
 addEventListener('error', (e) => { document.querySelector('#ver').textContent = `${VERSION} · Error: ${e.message}`; });
 const KEY = 'gym90.v1';
@@ -162,7 +162,7 @@ function viewToday() {
   <div class="grid">
     <section class="card"><h2>Workout &middot; ${esc(x.type)}</h2>
       <div class="big">${doneSets(x).length} <span class="muted">sets done</span></div>
-      <p class="muted">${Math.round(volume(x))} kg total volume &middot; ${num(x.cardio)} min cardio</p>
+      <p class="muted">${Math.round(volume(x))} kg total volume &middot; ${minutesOf(x)} min workout &middot; ${num(x.cardio)} min cardio</p>
       ${x.exercises.map((e) => `<div class="split"><span>${esc(e.name)}</span><span class="muted">Sets: ${e.sets.filter((t) => num(t.r)).length}</span></div>`).join('')}
       <p><button class="primary" data-tab="workout">${x.exercises.length ? 'Edit workout' : 'Log workout'}</button></p>
     </section>
@@ -203,10 +203,13 @@ function fillRounds(name) {
 }
 document.addEventListener('change', (e) => { if (e.target.id === 'exname') fillRounds(e.target.value); });
 
+const minutesOf = (x) => x.exercises.reduce((t, e) => t + num(e.min), 0) || num(x.duration);
+
 function viewWorkout() {
   const x = peek(date);
   const rows = x.exercises.map((e, i) => e.sets.map((s, j) => `<tr><td>${j ? '' : `<b>${esc(e.name)}</b>`}</td><td>${j + 1}</td>
     ${['w', 'r'].map((k) => `<td><input type="number" inputmode="decimal" step="any" min="0" aria-label="${esc(e.name)} round ${j + 1} ${k === 'w' ? 'weight' : 'reps'}" data-set="${i},${j},${k}" value="${esc(s[k])}"></td>`).join('')}
+    <td>${j ? '' : `<input type="number" inputmode="numeric" min="0" aria-label="${esc(e.name)} minutes" data-exmin="${i}" value="${esc(e.min)}">`}</td>
     <td><button data-act="delset" data-i="${i}" data-j="${j}" aria-label="Delete ${esc(e.name)} round ${j + 1}">&times;</button></td></tr>`).join('')).join('');
   return `<section class="card"><h2>Add exercise</h2>
       <div class="fields"><label>1. Today's workout<select data-field="type">${options(SPLITS, x.type)}</select></label>
@@ -215,12 +218,14 @@ function viewWorkout() {
       <p>3. Weight and reps for each round</p>
       <p class="muted" id="lasttime"></p>
       <div class="tablewrap"><table><thead><tr><th>Round</th><th>Weight (kg)</th><th>Reps</th></tr></thead><tbody id="rounds">${[1, 2, 3].map((n) => roundRow(n)).join('')}</tbody></table></div>
+      <div class="fields"><label>4. Duration of this exercise (minutes)<input type="number" inputmode="numeric" min="0" id="exmin" placeholder="e.g. 10"></label></div>
       <p class="row"><button data-act="addround">+ Add round</button><button class="primary" data-act="addworkout">Add to today</button></p>
     </section>
     <section class="card"><h2>Today's workout &middot; ${esc(x.type)}</h2>
-      <div class="tablewrap"><table><tr><th>Exercise</th><th>Round</th><th>Weight (kg)</th><th>Reps</th><th></th></tr>
-      ${rows || '<tr><td colspan="5" class="muted">Nothing logged for this day.</td></tr>'}</table></div>
-      <div class="fields">${field('Cardio (min)', 'cardio', x.cardio)}${field('Workout duration (min)', 'duration', x.duration)}</div>
+      <div class="tablewrap"><table><tr><th>Exercise</th><th>Round</th><th>Weight (kg)</th><th>Reps</th><th>Minutes</th><th></th></tr>
+      ${rows || '<tr><td colspan="6" class="muted">Nothing logged for this day.</td></tr>'}</table></div>
+      <div class="fields">${field('Cardio (min)', 'cardio', x.cardio)}</div>
+      <p><b>Total workout duration today: ${minutesOf(x)} min</b></p>
       <p class="row"><button data-act="copy">Copy last ${esc(x.type)} day</button><button data-act="clearworkout">Clear this day's workout</button></p>
     </section>`;
 }
@@ -306,8 +311,8 @@ function viewProgress() {
     ${card('Personal records', `<div class="tablewrap"><table><tr><th>Exercise</th><th>Best set</th><th>Date</th></tr>${Object.entries(records).sort().map(([n, r]) =>
       `<tr><td>${esc(n)}</td><td>${r.w} kg &times; ${r.r}</td><td>${esc(nice(r.d))}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Log a set to see records.</td></tr>'}</table></div>`)}
   </div>
-  ${card('Daily log', `<div class="tablewrap"><table><tr><th>Date</th><th>Day</th><th>Split</th><th>Sets</th><th>Volume</th><th>kcal</th><th>Protein</th><th>Water</th><th>Supplements</th><th>Weight</th></tr>
-    ${logged.map((d) => { const x = state.days[d], t = totals(x); return `<tr><td>${esc(nice(d))}</td><td>${dayNo(d)}</td><td>${esc(x.type)}</td><td>${doneSets(x).length}</td><td>${Math.round(volume(x))}</td><td>${Math.round(t.kcal)}</td><td>${round(t.p)}</td><td>${num(x.water)}</td><td>${esc((x.supps || []).map((s) => s.name).join(', '))}</td><td>${esc(x.weight)}</td></tr>`; }).join('')}</table></div>`)}`;
+  ${card('Daily log', `<div class="tablewrap"><table><tr><th>Date</th><th>Day</th><th>Split</th><th>Sets</th><th>Volume</th><th>Minutes</th><th>kcal</th><th>Protein</th><th>Water</th><th>Supplements</th><th>Weight</th></tr>
+    ${logged.map((d) => { const x = state.days[d], t = totals(x); return `<tr><td>${esc(nice(d))}</td><td>${dayNo(d)}</td><td>${esc(x.type)}</td><td>${doneSets(x).length}</td><td>${Math.round(volume(x))}</td><td>${minutesOf(x)}</td><td>${Math.round(t.kcal)}</td><td>${round(t.p)}</td><td>${num(x.water)}</td><td>${esc((x.supps || []).map((s) => s.name).join(', '))}</td><td>${esc(x.weight)}</td></tr>`; }).join('')}</table></div>`)}`;
 }
 
 function viewSettings() {
@@ -379,10 +384,10 @@ function download(name, text, type) {
 }
 function exportCsv() {
   const q = (v) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
-  const rows = [['date', 'split', 'kind', 'item', 'set_or_meal', 'weight_kg', 'reps_or_servings', 'kcal', 'protein_g']];
+  const rows = [['date', 'split', 'kind', 'item', 'set_or_meal', 'weight_kg', 'reps_or_servings', 'kcal', 'protein_g', 'minutes']];
   for (const d of Object.keys(state.days).sort()) {
     const x = state.days[d];
-    x.exercises.forEach((e) => e.sets.forEach((s, i) => rows.push([d, x.type, 'set', e.name, i + 1, s.w, s.r, '', ''])));
+    x.exercises.forEach((e) => e.sets.forEach((s, i) => rows.push([d, x.type, 'set', e.name, i + 1, s.w, s.r, '', '', i ? '' : e.min])));
     x.meals.forEach((m) => rows.push([d, x.type, 'food', m.name, m.meal, '', m.qty, Math.round(m.kcal * m.qty), round(m.p * m.qty)]));
     (x.supps || []).forEach((s) => rows.push([d, x.type, 'supplement', s.name, s.time, '', s.dose, num(s.kcal), num(s.p)]));
     if (x.weight) rows.push([d, x.type, 'bodyweight', '', '', x.weight, '', '', '']);
@@ -405,9 +410,10 @@ const ACTIONS = {
     const sets = [...$('#rounds').rows].map((tr) => ({ w: tr.querySelector('.rw').value, r: tr.querySelector('.rr').value })).filter((s) => num(s.r) > 0);
     if (!sets.length) { $('#rounds .rr').focus(); return false; }
     if (!Object.values(EXERCISES).flat().includes(name) && !state.exercises.includes(name)) state.exercises.push(name);
+    const min = $('#exmin').value;
     const done = day().exercises.find((e) => e.name === name);
-    if (done) done.sets = [...done.sets.filter((s) => num(s.r) > 0), ...sets];
-    else day().exercises.push({ name, sets });
+    if (done) Object.assign(done, { sets: [...done.sets.filter((s) => num(s.r) > 0), ...sets], min: num(done.min) + num(min) || '' });
+    else day().exercises.push({ name, sets, min });
   },
   copy: () => {
     const type = peek(date).type, d = previous((x) => x.type === type && x.exercises.length);
@@ -495,6 +501,7 @@ document.addEventListener('input', (e) => {
   const el = e.target, k = el.dataset;
   if (k.field && k.field !== 'type') day()[k.field] = el.value;
   else if (k.set) { const [i, j, key] = k.set.split(','); day().exercises[i].sets[j][key] = el.value; }
+  else if (k.exmin) day().exercises[k.exmin].min = el.value;
   else if (k.setting && (el.value || k.setting !== 'start')) state.settings[k.setting] = el.value;
   else return;
   save();
@@ -502,7 +509,8 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('change', async (e) => {
   const el = e.target;
-  if (el.dataset.suppqty) {
+  if (el.dataset.exmin) setTimeout(render, 200);
+  else if (el.dataset.suppqty) {
     if (num(el.value) > 0) day().supps[el.dataset.suppqty].qty = num(el.value);
     save();
     setTimeout(render, 200);
