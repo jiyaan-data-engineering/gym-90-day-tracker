@@ -1,6 +1,6 @@
 'use strict';
 // Shows which code is running; if this line stays unchanged on screen, an old copy is loaded.
-const VERSION = 'Version 5';
+const VERSION = 'Version 6';
 document.querySelector('#ver').textContent = VERSION;
 addEventListener('error', (e) => { document.querySelector('#ver').textContent = `${VERSION} · Error: ${e.message}`; });
 const KEY = 'gym90.v1';
@@ -95,7 +95,7 @@ const day = (d = date) => (state.days[d] ||= blank(d));
 
 const doneSets = (x) => x.exercises.flatMap((e) => e.sets).filter((s) => num(s.r) > 0);
 const volume = (x) => doneSets(x).reduce((t, s) => t + num(s.w) * num(s.r), 0);
-const totals = (x) => [...x.meals, ...(x.supps || []).map((s) => ({ ...s, qty: 1 }))].reduce((t, m) => ({ kcal: t.kcal + num(m.kcal) * m.qty, p: t.p + num(m.p) * m.qty,
+const totals = (x) => [...x.meals, ...(x.supps || []).map((s) => ({ ...s, qty: num(s.qty) || 1 }))].reduce((t, m) => ({ kcal: t.kcal + num(m.kcal) * m.qty, p: t.p + num(m.p) * m.qty,
   c: t.c + num(m.c) * m.qty, f: t.f + num(m.f) * m.qty }), { kcal: 0, p: 0, c: 0, f: 0 });
 const trained = (x) => doneSets(x).length > 0 || num(x.cardio) > 0;
 // A day counts toward the streak if you trained, or it is a rest day with something logged.
@@ -249,11 +249,8 @@ function suppCard(x, manage) {
       <div><b>${esc(s.name)}</b><div class="muted">${esc([s.time, s.dose, num(s.p) ? `${num(s.p)} g protein` : ''].filter(Boolean).join(' · '))}</div>${manage && suppInfo(s.name) ? `<details><summary>What it does</summary><p>${suppInfo(s.name)[1]}</p></details>` : ''}</div>
       ${manage && state.supps.includes(s) ? `<button data-act="delsupp" data-name="${esc(s.name)}" aria-label="Remove ${esc(s.name)} from my list">&times;</button>` : ''}</div>`;
   }).join('');
-  const form = `<h2>Add your own</h2><div class="fields"><label>Name<input id="sname" placeholder="e.g. Iron tablet"></label><label>Dose<input id="sdose" placeholder="e.g. 1 tablet"></label>
-    <label>When<select id="stime">${options(TIMES)}</select></label><label>Protein (g), if any<input type="number" id="sp" min="0"></label><label>Calories, if any<input type="number" id="skcal" min="0"></label></div>
-    <p class="row"><button data-act="addsupp">Add to my list</button><button data-act="commonsupps">Add common supplements</button></p>
-    <p class="muted">Protein and calories of ticked items count in your totals, so don't also add the same scoop under food. Check tablet doses with a doctor or pharmacist.</p>`;
-  return `<section class="card"><h2>Supplements &middot; ${taken.length} of ${list.length} taken</h2><div class="supps">${rows}</div>${manage ? form : ''}</section>`;
+  const extra = '<p><button data-act="commonsupps">Add common supplements</button></p>';
+  return `<section class="card"><h2>${manage ? 'Quick tick: my daily list' : 'Supplements'} &middot; ${list.filter((s) => taken.some((t) => t.name === s.name)).length} of ${list.length} taken</h2><div class="supps">${rows}</div>${manage ? extra : ''}</section>`;
 }
 const foodList = () => [...state.foods, ...FOODS];
 function viewDiet() {
@@ -315,7 +312,39 @@ function viewSettings() {
       <label>Restore from backup<input type="file" id="import" accept=".json"></label></div></section>`;
 }
 
-const viewSupps = () => suppCard(peek(date), true) + suppGuide(peek(date).supps || []);
+// Everything that can be picked: my list first, then other common ones.
+const CATALOG = [...COMMON,
+  ...[['Casein protein', '1 scoop', 'Night', 24, 120], ['BCAA / EAA', '1 scoop', 'Pre-workout'], ['Pre-workout', '1 scoop', 'Pre-workout'], ['Electrolytes', '', 'Pre-workout'],
+    ['Glutamine', '', 'Post-workout'], ['Vitamin C', '', 'Morning'], ['Iron', '', 'Morning'], ['Zinc', '', 'With meal'], ['Ashwagandha', '', 'Night']]
+    .map(([name, dose, time, p, kcal]) => ({ name, dose, time, p, kcal }))];
+const suppList = () => [...state.supps, ...CATALOG.filter((c) => !state.supps.some((s) => s.name === c.name))];
+const qtyOf = (s) => num(s.qty) || 1;
+function takeSupp(item, when, qty) {
+  if (!state.supps.some((s) => s.name === item.name)) state.supps.push({ ...item });
+  (day().supps ||= []).push({ ...item, time: when || item.time, qty });
+}
+
+function viewSupps() {
+  const x = peek(date), taken = x.supps || [];
+  const rows = taken.map((s, i) => ({ s, i })).sort((a, b) => TIMES.indexOf(a.s.time) - TIMES.indexOf(b.s.time)).map(({ s, i }) =>
+    `<tr><td>${esc(s.time)}</td><td>${esc(s.name)}${s.dose ? ` <span class="muted">(${esc(s.dose)})</span>` : ''}</td><td><input type="number" inputmode="decimal" min="0.25" step="0.25" data-suppqty="${i}" value="${qtyOf(s)}" aria-label="Servings of ${esc(s.name)}"></td><td>${Math.round(num(s.kcal) * qtyOf(s))}</td><td>${round(num(s.p) * qtyOf(s))} g</td><td><button data-act="deltaken" data-i="${i}" aria-label="Delete ${esc(s.name)}">&times;</button></td></tr>`).join('');
+  return `<div class="grid"><section class="card"><h2>Add supplement</h2>
+      <div class="fields"><label>Supplement<select id="spick">${suppList().map((s) => `<option>${esc(s.name)}</option>`).join('')}</select></label>
+      <label>When<select id="swhen"><option value="">Usual time</option>${options(TIMES)}</select></label>
+      <label>Servings<input type="number" id="sqty" value="1" min="0.25" step="0.25"></label></div>
+      <p><button class="primary" data-act="addtaken">Add</button></p>
+      <h2>Not in the list?</h2>
+      <div class="fields"><label>Name<input id="sname" placeholder="e.g. Iron tablet"></label><label>Dose<input id="sdose" placeholder="e.g. 1 tablet"></label>
+      <label>When<select id="stime">${options(TIMES)}</select></label><label>Protein (g), if any<input type="number" id="sp" min="0"></label><label>Calories, if any<input type="number" id="skcal" min="0"></label></div>
+      <p><button data-act="addsupp">Save to my list and add</button></p>
+    </section>
+    <section class="card"><h2>Today's totals (food + supplements)</h2>${macros(x)}
+      <p class="muted">Don't add the same protein scoop here and under Diet. Check tablet doses with a doctor or pharmacist.</p></section></div>
+  <section class="card"><h2>Supplements taken</h2><div class="tablewrap"><table><tr><th>When</th><th>Supplement</th><th>Servings</th><th>kcal</th><th>Protein</th><th></th></tr>
+    ${rows || '<tr><td colspan="6" class="muted">Nothing logged for this day.</td></tr>'}</table></div>
+    <p class="row"><button data-act="copysupps">Copy previous day's supplements</button><button data-act="clearsupps">Clear this day's supplements</button></p></section>
+  ${suppGuide(taken)}${suppCard(x, true)}`;
+}
 const VIEWS = { today: viewToday, workout: viewWorkout, diet: viewDiet, supps: viewSupps, progress: viewProgress, settings: viewSettings };
 function render() {
   $('#view').innerHTML = VIEWS[tab]();
@@ -408,8 +437,20 @@ const ACTIONS = {
   addsupp: () => {
     const name = $('#sname').value.trim();
     if (!name) return $('#sname').focus();
-    if (state.supps.some((s) => s.name.toLowerCase() === name.toLowerCase())) return $('#sname').select();
-    state.supps.push({ name, dose: $('#sdose').value.trim(), time: $('#stime').value, p: num($('#sp').value), kcal: num($('#skcal').value) });
+    const known = suppList().find((s) => s.name.toLowerCase() === name.toLowerCase());
+    if (known) return takeSupp(known, $('#stime').value, 1);
+    takeSupp({ name, dose: $('#sdose').value.trim(), time: $('#stime').value, p: num($('#sp').value), kcal: num($('#skcal').value) }, '', 1);
+  },
+  addtaken: () => {
+    const item = suppList().find((s) => s.name === $('#spick').value), qty = num($('#sqty').value);
+    if (qty <= 0) return $('#sqty').focus();
+    takeSupp(item, $('#swhen').value, qty);
+  },
+  deltaken: (b) => { day().supps.splice(num(b.dataset.i), 1); },
+  clearsupps: (b) => { if (!sure(b)) return false; day().supps = []; },
+  copysupps: () => {
+    const d = previous((x) => x.supps?.length);
+    if (d) (day().supps ||= []).push(...state.days[d].supps.map((s) => ({ ...s })));
   },
   commonsupps: () => { state.supps.push(...COMMON.filter((c) => !state.supps.some((s) => s.name === c.name)).map((c) => ({ ...c }))); },
   delsupp: (b) => { state.supps = state.supps.filter((s) => s.name !== b.dataset.name); },
@@ -439,7 +480,12 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('change', async (e) => {
   const el = e.target;
-  if (el.dataset.serv) {
+  if (el.dataset.suppqty) {
+    if (num(el.value) > 0) day().supps[el.dataset.suppqty].qty = num(el.value);
+    save();
+    setTimeout(render, 200);
+  }
+  else if (el.dataset.serv) {
     const meal = day().meals[el.dataset.serv];
     if (num(el.value) > 0) meal.qty = num(el.value);
     save();
