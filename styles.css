@@ -139,3 +139,14 @@ button.primary{border:0;border-radius:8px;background-image:var(--hot),linear-gra
 .meter i,.card:not(:has([data-act=water])) .meter i,.days button.full,.key.full{background:var(--hot)}
 .card:has([data-act=water]) .meter i{background:linear-gradient(90deg,#2563eb,#7dd3fc)}
 .days button.part,.key.part{background:var(--soft)}
+
+.supps{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.supp{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:8px}
+.supp div{flex:1;min-width:0}
+.supp .tick{min-width:92px}
+.supp .tick.on{background:var(--hot);border-color:transparent;color:#fff}
+nav [data-tab=supps]::before{content:"💊"}
+nav [data-tab=supps]::before{margin-right:6px}
+@media (min-width:641px){nav [data-tab=supps]::before{content:none}}
+@media (max-width:640px){nav button{min-width:0}nav [data-tab=supps]::before{margin:0}.more{display:none}}
+@media (max-width:640px){nav button{font-size:9px;padding-left:1px;padding-right:1px}}

@@ -55,6 +55,16 @@ function defaults() {
     settings: { name: '', start: today(), goalWeight: '', kcal: 2200, protein: 130, carbs: 250, fat: 70, water: 3000,
       week: ['Rest', 'Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs'] }, // Sunday first
     days: {}, foods: [], exercises: [],
+    supps: [
+      { name: 'Whey protein', dose: '1 scoop', time: 'Post-workout', p: 24, kcal: 120, c: 3, f: 1.5 },
+      { name: 'Creatine', dose: '', time: 'Post-workout' },
+      { name: 'Fish oil (Omega-3)', dose: '', time: 'With meal' },
+      { name: 'Multivitamin', dose: '', time: 'Morning' },
+      { name: 'Vitamin D3', dose: '', time: 'With meal' },
+      { name: 'Vitamin B12', dose: '', time: 'Morning' },
+      { name: 'Calcium', dose: '', time: 'Night' },
+      { name: 'Magnesium', dose: '', time: 'Night' },
+    ],
   };
 }
 function load() {
@@ -81,13 +91,13 @@ const day = (d = date) => (state.days[d] ||= blank(d));
 
 const doneSets = (x) => x.exercises.flatMap((e) => e.sets).filter((s) => num(s.r) > 0);
 const volume = (x) => doneSets(x).reduce((t, s) => t + num(s.w) * num(s.r), 0);
-const totals = (x) => x.meals.reduce((t, m) => ({ kcal: t.kcal + num(m.kcal) * m.qty, p: t.p + num(m.p) * m.qty,
+const totals = (x) => [...x.meals, ...(x.supps || []).map((s) => ({ ...s, qty: 1 }))].reduce((t, m) => ({ kcal: t.kcal + num(m.kcal) * m.qty, p: t.p + num(m.p) * m.qty,
   c: t.c + num(m.c) * m.qty, f: t.f + num(m.f) * m.qty }), { kcal: 0, p: 0, c: 0, f: 0 });
 const trained = (x) => doneSets(x).length > 0 || num(x.cardio) > 0;
 // A day counts toward the streak if you trained, or it is a rest day with something logged.
 const active = (d) => { const x = state.days[d]; return !!x && (trained(x) || (x.type === 'Rest' && (x.meals.length > 0 || num(x.weight) > 0))); };
 const status = (d) => { const x = state.days[d]; if (!x) return ''; if (active(d) && x.meals.length) return 'full';
-  return trained(x) || x.meals.length || num(x.weight) || x.water ? 'part' : ''; };
+  return trained(x) || x.meals.length || num(x.weight) || x.water || x.supps?.length ? 'part' : ''; };
 const challenge = () => Array.from({ length: 90 }, (_, i) => addDays(state.settings.start, i));
 const dayNo = (d) => Math.round((parse(d) - parse(state.settings.start)) / 864e5) + 1;
 function streak() {
@@ -164,6 +174,7 @@ function viewToday() {
       <label>Notes<textarea rows="2" data-field="notes">${esc(x.notes)}</textarea></label>
     </section>
   </div>
+  ${suppCard(x)}
   <section class="card"><h2>90-day map</h2>
     <div class="days">${days.map((d, i) => `<button class="${status(d)}${d === date ? ' sel' : ''}${d > today() ? ' future' : ''}" data-act="goto" data-v="${d}" data-tip="Day ${i + 1} &middot; ${esc(nice(d))}">${i + 1}</button>`).join('')}</div>
     <p class="muted"><i class="key full" style="margin-left:0"></i>Workout/rest + food logged<i class="key part"></i>Partly logged<i class="key"></i>Nothing yet</p>
@@ -195,6 +206,24 @@ function viewWorkout() {
       <p><button data-act="addset" data-i="${i}">+ Add set</button></p></section>`; }).join('')}`;
 }
 
+const TIMES = ['Morning', 'Pre-workout', 'Post-workout', 'With meal', 'Night'];
+// manage = show the add and remove controls (Supplements tab)
+function suppCard(x, manage) {
+  const taken = x.supps || [];
+  // Items ticked on this day stay visible even if later removed from the list.
+  const list = [...state.supps, ...taken.filter((t) => !state.supps.some((s) => s.name === t.name))];
+  const rows = list.map((s) => {
+    const on = taken.some((t) => t.name === s.name);
+    return `<div class="supp"><button class="tick${on ? ' on' : ''}" data-act="supp" data-name="${esc(s.name)}" aria-pressed="${on}">${on ? '&#10003; Taken' : 'Take'}</button>
+      <div><b>${esc(s.name)}</b><div class="muted">${esc([s.time, s.dose, num(s.p) ? `${num(s.p)} g protein` : ''].filter(Boolean).join(' · '))}</div></div>
+      ${manage && state.supps.includes(s) ? `<button data-act="delsupp" data-name="${esc(s.name)}" aria-label="Remove ${esc(s.name)} from my list">&times;</button>` : ''}</div>`;
+  }).join('');
+  const form = `<h2>Add your own</h2><div class="fields"><label>Name<input id="sname" placeholder="e.g. Iron tablet"></label><label>Dose<input id="sdose" placeholder="e.g. 1 tablet"></label>
+    <label>When<select id="stime">${options(TIMES)}</select></label><label>Protein (g), if any<input type="number" id="sp" min="0"></label><label>Calories, if any<input type="number" id="skcal" min="0"></label></div>
+    <p><button data-act="addsupp">Add to my list</button></p>
+    <p class="muted">Protein and calories of ticked items count in your totals, so don't also add the same scoop under food. Check tablet doses with a doctor or pharmacist.</p>`;
+  return `<section class="card"><h2>Supplements &middot; ${taken.length} of ${list.length} taken</h2><div class="supps">${rows}</div>${manage ? form : ''}</section>`;
+}
 const foodList = () => [...state.foods, ...FOODS];
 function viewDiet() {
   const x = peek(date);
@@ -234,8 +263,8 @@ function viewProgress() {
     ${card('Personal records', `<div class="tablewrap"><table><tr><th>Exercise</th><th>Best set</th><th>Date</th></tr>${Object.entries(records).sort().map(([n, r]) =>
       `<tr><td>${esc(n)}</td><td>${r.w} kg &times; ${r.r}</td><td>${esc(nice(r.d))}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Log a set to see records.</td></tr>'}</table></div>`)}
   </div>
-  ${card('Daily log', `<div class="tablewrap"><table><tr><th>Date</th><th>Day</th><th>Split</th><th>Sets</th><th>Volume</th><th>kcal</th><th>Protein</th><th>Water</th><th>Weight</th></tr>
-    ${logged.map((d) => { const x = state.days[d], t = totals(x); return `<tr><td>${esc(nice(d))}</td><td>${dayNo(d)}</td><td>${esc(x.type)}</td><td>${doneSets(x).length}</td><td>${Math.round(volume(x))}</td><td>${Math.round(t.kcal)}</td><td>${round(t.p)}</td><td>${num(x.water)}</td><td>${esc(x.weight)}</td></tr>`; }).join('')}</table></div>`)}`;
+  ${card('Daily log', `<div class="tablewrap"><table><tr><th>Date</th><th>Day</th><th>Split</th><th>Sets</th><th>Volume</th><th>kcal</th><th>Protein</th><th>Water</th><th>Supplements</th><th>Weight</th></tr>
+    ${logged.map((d) => { const x = state.days[d], t = totals(x); return `<tr><td>${esc(nice(d))}</td><td>${dayNo(d)}</td><td>${esc(x.type)}</td><td>${doneSets(x).length}</td><td>${Math.round(volume(x))}</td><td>${Math.round(t.kcal)}</td><td>${round(t.p)}</td><td>${num(x.water)}</td><td>${esc((x.supps || []).map((s) => s.name).join(', '))}</td><td>${esc(x.weight)}</td></tr>`; }).join('')}</table></div>`)}`;
 }
 
 function viewSettings() {
@@ -255,7 +284,8 @@ function viewSettings() {
       <label>Restore from backup<input type="file" id="import" accept=".json"></label></div></section>`;
 }
 
-const VIEWS = { today: viewToday, workout: viewWorkout, diet: viewDiet, progress: viewProgress, settings: viewSettings };
+const viewSupps = () => suppCard(peek(date), true);
+const VIEWS = { today: viewToday, workout: viewWorkout, diet: viewDiet, supps: viewSupps, progress: viewProgress, settings: viewSettings };
 function render() {
   $('#view').innerHTML = VIEWS[tab]();
   $('#date').value = date;
@@ -279,6 +309,7 @@ function exportCsv() {
     const x = state.days[d];
     x.exercises.forEach((e) => e.sets.forEach((s, i) => rows.push([d, x.type, 'set', e.name, i + 1, s.w, s.r, '', ''])));
     x.meals.forEach((m) => rows.push([d, x.type, 'food', m.name, m.meal, '', m.qty, Math.round(m.kcal * m.qty), round(m.p * m.qty)]));
+    (x.supps || []).forEach((s) => rows.push([d, x.type, 'supplement', s.name, s.time, '', s.dose, num(s.kcal), num(s.p)]));
     if (x.weight) rows.push([d, x.type, 'bodyweight', '', '', x.weight, '', '', '']);
   }
   download(`gym90-${today()}.csv`, rows.map((r) => r.map(q).join(',')).join('\r\n'), 'text/csv');
@@ -338,6 +369,18 @@ const ACTIONS = {
     state.settings.start = today();
     date = today();
   },
+  supp: (b) => {
+    const taken = (day().supps ||= []), at = taken.findIndex((t) => t.name === b.dataset.name);
+    if (at >= 0) taken.splice(at, 1);
+    else taken.push({ ...state.supps.find((s) => s.name === b.dataset.name) });
+  },
+  addsupp: () => {
+    const name = $('#sname').value.trim();
+    if (!name) return $('#sname').focus();
+    if (state.supps.some((s) => s.name.toLowerCase() === name.toLowerCase())) return $('#sname').select();
+    state.supps.push({ name, dose: $('#sdose').value.trim(), time: $('#stime').value, p: num($('#sp').value), kcal: num($('#skcal').value) });
+  },
+  delsupp: (b) => { state.supps = state.supps.filter((s) => s.name !== b.dataset.name); },
   export: () => download(`gym90-backup-${today()}.json`, JSON.stringify(state, null, 2), 'application/json'),
   csv: exportCsv,
 };
