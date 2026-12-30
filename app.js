@@ -1,6 +1,6 @@
 'use strict';
 // Shows which code is running; if this line stays unchanged on screen, an old copy is loaded.
-const VERSION = 'Version 7';
+const VERSION = 'Version 8';
 document.querySelector('#ver').textContent = VERSION;
 addEventListener('error', (e) => { document.querySelector('#ver').textContent = `${VERSION} · Error: ${e.message}`; });
 const KEY = 'gym90.v1';
@@ -191,23 +191,38 @@ function lastSession(name) {
   return d && { d, sets: state.days[d].exercises.find((e) => e.name === name).sets.filter((s) => num(s.r)) };
 }
 
+// One row of the entry form. Weight starts from last time; reps are only a hint, so nothing unperformed is logged.
+const roundRow = (n, prev) => `<tr><td>Round ${n}</td>
+  <td><input type="number" inputmode="decimal" step="any" min="0" class="rw" value="${esc(prev?.w)}" aria-label="Round ${n} weight"></td>
+  <td><input type="number" inputmode="numeric" min="0" class="rr" placeholder="${esc(prev?.r)}" aria-label="Round ${n} reps"></td></tr>`;
+const lastText = (prev) => prev ? `Last time (${esc(nice(prev.d))}): ${prev.sets.map((s) => `${num(s.w)}kg &times; ${num(s.r)}`).join(', ')}` : '';
+function fillRounds(name) {
+  const prev = name ? lastSession(name) : null;
+  $('#rounds').innerHTML = Array.from({ length: Math.max(3, prev?.sets.length || 0) }, (_, i) => roundRow(i + 1, prev?.sets[i])).join('');
+  $('#lasttime').innerHTML = lastText(prev);
+}
+document.addEventListener('change', (e) => { if (e.target.id === 'exname') fillRounds(e.target.value); });
+
 function viewWorkout() {
   const x = peek(date);
-  return `<section class="card"><div class="fields">
-      <label>Today's split<select data-field="type">${options(SPLITS, x.type)}</select></label>
-      ${field('Cardio (min)', 'cardio', x.cardio)}${field('Workout duration (min)', 'duration', x.duration)}</div>
-    <p class="row"><select id="exname" aria-label="Exercise">${exerciseOptions(x.type)}</select>
-      <input id="excustom" placeholder="Or type a new one" aria-label="New exercise name">
-      <button class="primary" data-act="addex">Add exercise</button><button data-act="copy">Copy last ${esc(x.type)} day</button></p>
-    <p><button data-act="clearworkout">Clear this day's workout</button></p>
-  </section>
-  ${x.exercises.map((e, i) => { const prev = lastSession(e.name);
-    return `<section class="card"><div class="split"><h2>${esc(e.name)}</h2><button data-act="delex" data-i="${i}">Remove</button></div>
-      <p class="muted">${prev ? `Last time (${esc(nice(prev.d))}): ${prev.sets.map((s) => `${num(s.w)}kg &times; ${num(s.r)}`).join(', ')}` : 'First time logging this exercise'}</p>
-      <div class="tablewrap"><table><tr><th>Set</th><th>Weight (kg)</th><th>Reps</th><th></th></tr>
-      ${e.sets.map((s, j) => `<tr><td>${j + 1}</td>${['w', 'r'].map((k) => `<td><input type="number" step="any" min="0" aria-label="Set ${j + 1} ${k === 'w' ? 'weight' : 'reps'}" data-set="${i},${j},${k}" value="${esc(s[k])}"></td>`).join('')}
-        <td><button data-act="delset" data-i="${i}" data-j="${j}" aria-label="Delete set">&times;</button></td></tr>`).join('')}</table></div>
-      <p><button data-act="addset" data-i="${i}">+ Add set</button></p></section>`; }).join('')}`;
+  const rows = x.exercises.map((e, i) => e.sets.map((s, j) => `<tr><td>${j ? '' : `<b>${esc(e.name)}</b>`}</td><td>${j + 1}</td>
+    ${['w', 'r'].map((k) => `<td><input type="number" inputmode="decimal" step="any" min="0" aria-label="${esc(e.name)} round ${j + 1} ${k === 'w' ? 'weight' : 'reps'}" data-set="${i},${j},${k}" value="${esc(s[k])}"></td>`).join('')}
+    <td><button data-act="delset" data-i="${i}" data-j="${j}" aria-label="Delete ${esc(e.name)} round ${j + 1}">&times;</button></td></tr>`).join('')).join('');
+  return `<section class="card"><h2>Add exercise</h2>
+      <div class="fields"><label>1. Today's workout<select data-field="type">${options(SPLITS, x.type)}</select></label>
+      <label>2. Exercise name<select id="exname">${exerciseOptions(x.type)}</select></label>
+      <label>Not in the list?<input id="excustom" placeholder="Type a new one"></label></div>
+      <p>3. Weight and reps for each round</p>
+      <p class="muted" id="lasttime"></p>
+      <div class="tablewrap"><table><thead><tr><th>Round</th><th>Weight (kg)</th><th>Reps</th></tr></thead><tbody id="rounds">${[1, 2, 3].map((n) => roundRow(n)).join('')}</tbody></table></div>
+      <p class="row"><button data-act="addround">+ Add round</button><button class="primary" data-act="addworkout">Add to today</button></p>
+    </section>
+    <section class="card"><h2>Today's workout &middot; ${esc(x.type)}</h2>
+      <div class="tablewrap"><table><tr><th>Exercise</th><th>Round</th><th>Weight (kg)</th><th>Reps</th><th></th></tr>
+      ${rows || '<tr><td colspan="5" class="muted">Nothing logged for this day.</td></tr>'}</table></div>
+      <div class="fields">${field('Cardio (min)', 'cardio', x.cardio)}${field('Workout duration (min)', 'duration', x.duration)}</div>
+      <p class="row"><button data-act="copy">Copy last ${esc(x.type)} day</button><button data-act="clearworkout">Clear this day's workout</button></p>
+    </section>`;
 }
 
 const TIMES = ['Morning', 'Pre-workout', 'Post-workout', 'With meal', 'Night'];
@@ -382,12 +397,17 @@ const ACTIONS = {
   today: () => { date = today(); },
   goto: (b) => { date = b.dataset.v; },
   water: (b) => { day().water = Math.max(0, day().water + num(b.dataset.v)); },
-  addex: () => {
+  addround: () => { $('#rounds').insertAdjacentHTML('beforeend', roundRow($('#rounds').rows.length + 1)); return false; },
+  addworkout: () => {
     const name = $('#excustom').value.trim() || $('#exname').value;
-    if (!name) return $('#exname').focus();
+    if (!name) { $('#exname').focus(); return false; }
+    // A round counts once it has reps; "return false" keeps what was typed on screen.
+    const sets = [...$('#rounds').rows].map((tr) => ({ w: tr.querySelector('.rw').value, r: tr.querySelector('.rr').value })).filter((s) => num(s.r) > 0);
+    if (!sets.length) { $('#rounds .rr').focus(); return false; }
     if (!Object.values(EXERCISES).flat().includes(name) && !state.exercises.includes(name)) state.exercises.push(name);
-    const prev = lastSession(name);
-    day().exercises.push({ name, sets: (prev ? prev.sets : [{}, {}, {}]).map((s) => ({ w: s.w ?? '', r: '' })) });
+    const done = day().exercises.find((e) => e.name === name);
+    if (done) done.sets = [...done.sets.filter((s) => num(s.r) > 0), ...sets];
+    else day().exercises.push({ name, sets });
   },
   copy: () => {
     const type = peek(date).type, d = previous((x) => x.type === type && x.exercises.length);
@@ -395,9 +415,11 @@ const ACTIONS = {
     if (day().exercises.length && !confirm('Replace the exercises already on this day?')) return;
     day().exercises = state.days[d].exercises.map((e) => ({ name: e.name, sets: e.sets.map((s) => ({ w: s.w, r: '' })) }));
   },
-  delex: (b) => { if (confirm('Remove this exercise and its sets?')) day().exercises.splice(num(b.dataset.i), 1); },
-  addset: (b) => { const sets = day().exercises[b.dataset.i].sets; sets.push({ w: sets.at(-1)?.w ?? '', r: '' }); },
-  delset: (b) => { day().exercises[b.dataset.i].sets.splice(num(b.dataset.j), 1); },
+  delset: (b) => {
+    const list = day().exercises, e = list[b.dataset.i];
+    e.sets.splice(num(b.dataset.j), 1);
+    if (!e.sets.length) list.splice(num(b.dataset.i), 1);
+  },
   addfood: () => {
     const [name, kcal, p, c, f] = foodList()[$('#food').value], qty = num($('#qty').value);
     if (qty <= 0) return alert('Servings must be more than 0.');
@@ -462,7 +484,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.tab) tab = b.dataset.tab;
-  else if (ACTIONS[b.dataset.act]) ACTIONS[b.dataset.act](b);
+  else if (ACTIONS[b.dataset.act]) { if (ACTIONS[b.dataset.act](b) === false) return; }
   else return;
   save();
   render();
