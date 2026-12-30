@@ -1,6 +1,6 @@
 'use strict';
 // Shows which code is running; if this line stays unchanged on screen, an old copy is loaded.
-const VERSION = 'Version 6';
+const VERSION = 'Version 7';
 document.querySelector('#ver').textContent = VERSION;
 addEventListener('error', (e) => { document.querySelector('#ver').textContent = `${VERSION} · Error: ${e.message}`; });
 const KEY = 'gym90.v1';
@@ -39,7 +39,7 @@ const FOODS = [
   ['Chicken breast (100 g)', 165, 31, 0, 3.5], ['Chicken curry (1 bowl)', 250, 22, 6, 15], ['Fish (100 g)', 200, 22, 0, 12],
   ['Paneer (100 g)', 290, 18, 4, 22], ['Soya chunks, dry (50 g)', 170, 26, 16, 0.5], ['Chana, cooked (1 cup)', 270, 14.5, 45, 4],
   ['Sprouts (1 bowl)', 100, 7, 18, 0.5], ['Curd (200 g)', 120, 7, 9, 6], ['Milk (250 ml)', 150, 8, 12, 8],
-  ['Whey protein (1 scoop)', 120, 24, 3, 1.5], ['Banana (1)', 105, 1.3, 27, 0.4], ['Apple (1)', 95, 0.5, 25, 0.3],
+  ['Banana (1)', 105, 1.3, 27, 0.4], ['Apple (1)', 95, 0.5, 25, 0.3],
   ['Almonds (10)', 70, 2.5, 2.5, 6], ['Peanut butter (1 tbsp)', 95, 4, 3, 8], ['Sweet potato (100 g)', 90, 2, 21, 0],
   ['Tea with milk and sugar (1 cup)', 90, 2, 12, 3],
 ];
@@ -339,7 +339,7 @@ function viewSupps() {
       <p><button data-act="addsupp">Save to my list and add</button></p>
     </section>
     <section class="card"><h2>Today's totals (food + supplements)</h2>${macros(x)}
-      <p class="muted">Don't add the same protein scoop here and under Diet. Check tablet doses with a doctor or pharmacist.</p></section></div>
+      <p class="muted">Log protein powder here, not under Diet. Check tablet doses with a doctor or pharmacist.</p></section></div>
   <section class="card"><h2>Supplements taken</h2><div class="tablewrap"><table><tr><th>When</th><th>Supplement</th><th>Servings</th><th>kcal</th><th>Protein</th><th></th></tr>
     ${rows || '<tr><td colspan="6" class="muted">Nothing logged for this day.</td></tr>'}</table></div>
     <p class="row"><button data-act="copysupps">Copy previous day's supplements</button><button data-act="clearsupps">Clear this day's supplements</button></p></section>
