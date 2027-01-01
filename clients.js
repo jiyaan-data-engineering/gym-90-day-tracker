@@ -144,10 +144,21 @@ function bodyCard() {
 }
 function planCards() {
   const p = plan(), s = state.settings;
-  const exercises = SPLITS.flatMap((split) => (p.workout[split] || []).map((e, i) =>
-    `<tr><td>${esc(split)}</td><td>${esc(e.name)}</td><td>${esc(e.sets)}</td><td>${esc(e.reps)}</td><td><button data-act="delplanex" data-split="${esc(split)}" data-i="${i}" aria-label="Remove ${esc(e.name)}">&times;</button></td></tr>`)).join('');
+  const days = SPLITS.filter((x) => x !== 'Rest');
+  const cell = (key, at, value, label, type = 'number') => `<input type="${type}" ${type === 'number' ? 'min="0.25" step="any"' : ''} ${key}="${at}" value="${esc(value)}" aria-label="${label}">`;
+  const exercises = SPLITS.flatMap((split) => (p.workout[split] || []).map((e, i) => {
+    const at = `data-split="${esc(split)}" data-i="${i}"`;
+    return `<tr><td><select data-pe="day" ${at} aria-label="Workout day">${options(days, split)}</select></td>
+      <td><input data-pe="name" ${at} value="${esc(e.name)}" aria-label="Exercise name"></td>
+      <td><input type="number" min="1" data-pe="sets" ${at} value="${esc(e.sets)}" aria-label="Rounds"></td>
+      <td><input type="number" min="1" data-pe="reps" ${at} value="${esc(e.reps)}" aria-label="Reps"></td>
+      <td><button data-act="delplanex" ${at} aria-label="Remove ${esc(e.name)}">&times;</button></td></tr>`; })).join('');
   const sum = (k) => round(p.diet.reduce((t, f) => t + num(f[k]) * num(f.qty), 0));
-  const foods = p.diet.map((f, i) => `<tr><td>${esc(f.meal)}</td><td>${esc(f.name)}</td><td>${esc(f.qty)}</td><td>${Math.round(f.kcal * f.qty)}</td><td>${round(f.p * f.qty)} g</td><td><button data-act="delplanfood" data-i="${i}" aria-label="Remove ${esc(f.name)}">&times;</button></td></tr>`).join('');
+  const names = foodList().map((f) => f[0]);
+  const foods = p.diet.map((f, i) => `<tr><td><select data-pf="meal" data-i="${i}" aria-label="Meal">${options(MEALS, f.meal)}</select></td>
+    <td><select data-pf="name" data-i="${i}" aria-label="Food">${options(names.includes(f.name) ? names : [f.name, ...names], f.name)}</select></td>
+    <td><input type="number" min="0.25" step="0.25" data-pf="qty" data-i="${i}" value="${esc(f.qty)}" aria-label="Servings"></td>
+    <td>${Math.round(f.kcal * f.qty)}</td><td>${round(f.p * f.qty)} g</td><td><button data-act="delplanfood" data-i="${i}" aria-label="Remove ${esc(f.name)}">&times;</button></td></tr>`).join('');
   return `<section class="card"><h2>Workout plan &middot; ${esc(clientName())}</h2>
       <div class="fields"><label>Workout day<select id="psplit">${options(SPLITS.filter((x) => x !== 'Rest'), planSplit)}</select></label>
       <label>Exercise<select id="pex">${exerciseOptions(planSplit)}</select></label><label>Not in the list?<input id="pcustom" placeholder="Type a new one"></label>
@@ -181,13 +192,13 @@ function plannedFood() {
     <p><button data-act="planfoodall">Add all planned food</button></p></section>`;
 }
 const baseViews = { ...VIEWS };
-VIEWS.settings = () => clientsCard() + bodyCard() + planCards() + baseViews.settings();
+VIEWS.settings = () => clientsCard() + bodyCard() + planCards() + baseViews.settings().replace('<label>Your name<', () => (profile ? '<label>Client name<' : '<label>Your name<'));
 VIEWS.workout = () => plannedWorkout() + baseViews.workout();
 VIEWS.diet = () => plannedFood() + baseViews.diet();
 
 function drawWho() {
   document.querySelector('#who').innerHTML = roster.length ? `<label>Tracking <select id="whosel"><option value="">Me (my own tracker)</option>${roster.map((c) =>
-    `<option value="${esc(c.id)}"${c.id === profile ? ' selected' : ''}>Client: ${esc(c.name)}</option>`).join('')}</select></label>` : '';
+    `<option value="${esc(c.id)}"${c.id === profile ? ' selected' : ''}>Client: ${esc(c.name)}</option>`).join('')}</select></label> <button data-tab="settings">Edit details</button>` : '';
 }
 const baseRender = render;
 render = function () { baseRender(); drawWho(); };
@@ -257,6 +268,32 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   if (e.target.id === 'whosel') goTo(e.target.value);
   else if (e.target.id === 'psplit') { planSplit = e.target.value; $('#pex').innerHTML = exerciseOptions(planSplit); }
+});
+
+// Changes made directly in the plan tables
+document.addEventListener('change', (e) => {
+  const el = e.target, { pe, pf, split } = el.dataset, i = num(el.dataset.i), value = el.value.trim();
+  if ((!pe && !pf) || (CLOUD && !ready)) return;
+  const redraw = () => (CLOUD ? renderSoon() : render());
+  if (!value || (['sets', 'reps', 'qty'].includes(pe || pf) && num(value) <= 0)) return void setTimeout(redraw, 200); // put the old value back
+  if (pe) {
+    const workout = { ...plan().workout }, list = workout[split].map((x) => ({ ...x }));
+    if (pe === 'day') {
+      const [moved] = list.splice(i, 1);
+      workout[value] = [...(workout[value] || []), moved];
+    } else list[i][pe] = pe === 'name' ? value : num(value);
+    if (pe === 'name' && !Object.values(EXERCISES).flat().includes(value) && !state.exercises.includes(value)) state.exercises.push(value);
+    setPlan({ workout: { ...workout, [split]: list } });
+  } else {
+    const diet = plan().diet.map((x) => ({ ...x }));
+    if (pf === 'name') {
+      const food = foodList().find((f) => f[0] === value);
+      if (food) { const [name, kcal, p, c, f] = food; Object.assign(diet[i], { name, kcal, p, c, f }); }
+    } else diet[i][pf] = pf === 'qty' ? num(value) : value;
+    setPlan({ diet });
+  }
+  save();
+  if (pe === 'day' || pf) setTimeout(redraw, 200); // totals and order change
 });
 
 if (CLOUD) {

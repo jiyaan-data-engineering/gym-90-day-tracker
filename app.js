@@ -1,6 +1,6 @@
 'use strict';
 // Shows which code is running; if this line stays unchanged on screen, an old copy is loaded.
-const VERSION = 'Version 10';
+const VERSION = 'Version 11';
 document.querySelector('#ver').textContent = VERSION;
 addEventListener('error', (e) => { document.querySelector('#ver').textContent = `${VERSION} · Error: ${e.message}`; });
 // A client's data has its own key; see clients.js.
