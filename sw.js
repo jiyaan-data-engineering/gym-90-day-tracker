@@ -1,5 +1,5 @@
-const CACHE = 'gym90-v9';
-const FILES = ['./', 'index.html', 'app.js', 'styles.css', 'banner.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'gym90-v10';
+const FILES = ['./', 'index.html', 'app.js', 'clients.js', 'styles.css', 'banner.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {

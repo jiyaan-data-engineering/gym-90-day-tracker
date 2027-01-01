@@ -1,9 +1,10 @@
 'use strict';
 // Shows which code is running; if this line stays unchanged on screen, an old copy is loaded.
-const VERSION = 'Version 9';
+const VERSION = 'Version 10';
 document.querySelector('#ver').textContent = VERSION;
 addEventListener('error', (e) => { document.querySelector('#ver').textContent = `${VERSION} · Error: ${e.message}`; });
-const KEY = 'gym90.v1';
+// A client's data has its own key; see clients.js.
+let KEY = localStorage.getItem('gym90.active') ? `gym90.v1.c.${localStorage.getItem('gym90.active')}` : 'gym90.v1';
 const SPLITS = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Full Body', 'Cardio', 'Rest'];
 const MEALS = ['Breakfast', 'Lunch', 'Snack', 'Pre-workout', 'Post-workout', 'Dinner'];
 const EXERCISES = {
@@ -86,7 +87,7 @@ function load() {
 let state = load();
 let date = today();
 let tab = 'today';
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 save();
 
 const blank = (d) => ({ type: state.settings.week[parse(d).getDay()], exercises: [], meals: [], water: 0 });
@@ -475,7 +476,7 @@ const ACTIONS = {
     takeSupp(item, $('#swhen').value, qty);
   },
   deltaken: (b) => { day().supps.splice(num(b.dataset.i), 1); },
-  clearsupps: (b) => { if (!sure(b)) return false; day().supps = []; },
+  clearsupps: () => { if (!confirm('Clear this day\'s supplements?')) return false; day().supps = []; },
   copysupps: () => {
     const d = previous((x) => x.supps?.length);
     if (d) (day().supps ||= []).push(...state.days[d].supps.map((s) => ({ ...s })));
